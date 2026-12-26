@@ -3,11 +3,14 @@ package com.pluralsight.sneakerdrops.controllers;
 import com.pluralsight.sneakerdrops.models.Sneaker;
 import com.pluralsight.sneakerdrops.service.SneakerService;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Year;
 import java.util.List;
 
 @RestController
@@ -37,7 +40,7 @@ public class SneakerController {
         );
     }
 
-    // GET ONE SNEAKER BY ID
+    // GET ONE SNEAKER
     @GetMapping("/{id}")
     public Sneaker getById(@PathVariable int id) {
 
@@ -60,18 +63,30 @@ public class SneakerController {
         return sneaker;
     }
 
-    // CREATE A NEW SNEAKER
+    // CREATE SNEAKER
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Sneaker create(@RequestBody Sneaker sneaker) {
-        return sneakerService.create(sneaker);
+    public Sneaker create(@Valid @RequestBody Sneaker sneaker) {
+
+        checkReleaseYear(sneaker);
+
+        Sneaker savedSneaker = sneakerService.create(sneaker);
+
+        if (savedSneaker == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A sneaker with this brand and model already exists"
+            );
+        }
+
+        return savedSneaker;
     }
 
-    // UPDATE AN EXISTING SNEAKER
+    // UPDATE SNEAKER
     @PutMapping("/{id}")
     public Sneaker update(
             @PathVariable int id,
-            @RequestBody Sneaker sneaker
+            @Valid @RequestBody Sneaker sneaker
     ) {
 
         if (id <= 0) {
@@ -81,8 +96,9 @@ public class SneakerController {
             );
         }
 
-        Sneaker updatedSneaker =
-                sneakerService.update(id, sneaker);
+        checkReleaseYear(sneaker);
+
+        Sneaker updatedSneaker = sneakerService.update(id, sneaker);
 
         if (updatedSneaker == null) {
             throw new ResponseStatusException(
@@ -94,7 +110,7 @@ public class SneakerController {
         return updatedSneaker;
     }
 
-    // DELETE A SNEAKER
+    // DELETE SNEAKER
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable int id) {
@@ -112,6 +128,19 @@ public class SneakerController {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
                     "No sneaker with id " + id
+            );
+        }
+    }
+
+    // CHECK RELEASE YEAR
+    private void checkReleaseYear(Sneaker sneaker) {
+
+        int nextYear = Year.now().getValue() + 1;
+
+        if (sneaker.getReleaseYear() > nextYear) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Release year cannot be later than " + nextYear
             );
         }
     }
