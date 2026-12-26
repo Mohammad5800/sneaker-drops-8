@@ -35,7 +35,6 @@ public class SneakerService {
             BigDecimal maxPrice,
             Boolean limited
     ) {
-
         List<Sneaker> sneakers;
 
         if (brand == null) {
@@ -57,12 +56,21 @@ public class SneakerService {
                         limited == null ||
                                 sneaker.isLimitedEdition() == limited
                 )
-                .toList();
+                .collect(java.util.stream.Collectors.toList());
     }
 
     // CREATE SNEAKER
     public Sneaker create(Sneaker sneaker) {
+
+        if (sneakerRepository.existsByBrandAndModel(
+                sneaker.getBrand(),
+                sneaker.getModel()
+        )) {
+            return null;
+        }
+
         sneaker.setSneakerId(0);
+
         return sneakerRepository.save(sneaker);
     }
 
@@ -95,6 +103,7 @@ public class SneakerService {
         }
 
         sneakerRepository.deleteById(id);
+
         return true;
     }
 }
